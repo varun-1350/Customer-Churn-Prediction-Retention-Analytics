@@ -1,0 +1,77 @@
+{
+  "dataset": "ibm_telco",
+  "label": "IBM Telco",
+  "kpis": {
+    "total_customers": 7043,
+    "actual_churned_customers": 1869,
+    "actual_churn_rate_percent": 26.54,
+    "average_churn_probability": 0.4143,
+    "estimated_monthly_revenue_at_risk": 212746.85,
+    "customers_requiring_attention": 3950,
+    "campaign_customers_selected": 1000,
+    "campaign_exposure_captured_percent": 36.12,
+    "records_requiring_review": 0
+  },
+  "risk_distribution": [
+    {
+      "risk_level": "Critical",
+      "customers": 1784,
+      "estimated_exposure": 117145.27204081797
+    },
+    {
+      "risk_level": "High",
+      "customers": 1104,
+      "estimated_exposure": 46875.93390379713
+    },
+    {
+      "risk_level": "Low",
+      "customers": 2974,
+      "estimated_exposure": 20483.271246732613
+    },
+    {
+      "risk_level": "Moderate",
+      "customers": 1181,
+      "estimated_exposure": 28242.369174424835
+    }
+  ],
+  "tier_distribution": [
+    {
+      "campaign_tier": "Priority 1",
+      "customers": 100,
+      "estimated_exposure": 8996.491999692464
+    },
+    {
+      "campaign_tier": "Priority 2",
+      "customers": 300,
+      "estimated_exposure": 24727.724479091317
+    },
+    {
+      "campaign_tier": "Priority 3",
+      "customers": 600,
+      "estimated_exposure": 43116.52671309878
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "Conservative",
+      "net_monthly_benefit": -2157.96,
+      "expected_retained_monthly_revenue": 3842.04
+    },
+    {
+      "scenario": "Base",
+      "net_monthly_benefit": 684.07,
+      "expected_retained_monthly_revenue": 7684.07
+    },
+    {
+      "scenario": "Optimistic",
+      "net_monthly_benefit": 3526.11,
+      "expected_retained_monthly_revenue": 11526.11
+    }
+  ],
+  "notes": {
+    "revenue": "Monetary values use the original dataset's currency units. No currency conversion is assumed.",
+    "simulation": "Campaign outcomes are hypothetical scenario estimates, not observed campaign results.",
+    "churn_rate": "Actual churn rate is calculated from the dataset target.",
+    "privacy": "This public dashboard contains aggregate statistics only. No customer IDs or individual model scores are exported."
+  }
+}

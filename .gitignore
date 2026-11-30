@@ -20,7 +20,7 @@ env/
 .env.*
 !.env.example
 
-# Raw and processed datasets
+# Private datasets
 data/raw/
 data/processed/
 
@@ -30,12 +30,17 @@ models/
 *.pkl
 *.pickle
 
-# Generated reports and customer-level outputs
+# Private reports and customer-level dashboard exports
 reports/
 dashboard/data/
-*.log
 
-# Temporary files
+# Temporary dependency inventory
+requirements_installed.txt
+
+# Logs and temporary files
+*.log
 *.tmp
+
+# OS files
 .DS_Store
 Thumbs.db

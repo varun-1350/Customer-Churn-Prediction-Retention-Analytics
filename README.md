@@ -56,7 +56,7 @@ The platform uses two telecom datasets to examine how churn patterns and predict
 - Customer and churn KPIs.
 - Risk and campaign visualizations.
 - Scenario comparison charts.
-- Top 100 prioritized campaign customers.
+- Aggregated campaign tier summary showing priority distribution.
 
 ## Datasets
 

@@ -228,21 +228,18 @@ tr:hover { background: var(--panel2); }
             </div>
         </section>
 
-        <h2 class="section-heading">Top Campaign Customers</h2>
+        <h2 class="section-heading">Campaign Tier Summary</h2>
 
         <div class="table-card">
             <table>
                 <thead>
                     <tr>
-                        <th>Rank</th>
-                        <th>Customer Record</th>
-                        <th>Churn Probability</th>
-                        <th>Risk Level</th>
                         <th>Campaign Tier</th>
+                        <th>Customers Selected</th>
                         <th>Estimated Monthly Exposure</th>
                     </tr>
                 </thead>
-                <tbody id="customerTable"></tbody>
+                <tbody id="tierTable"></tbody>
             </table>
         </div>
 
@@ -365,18 +362,15 @@ function renderScenarioCharts(data) {
     }, config);
 }
 
-function renderCustomerTable(data) {
-    const rows = data.campaign_customers;
+function renderTierTable(data) {
+    const rows = data.tier_distribution;
 
-    document.getElementById("customerTable").innerHTML =
+    document.getElementById("tierTable").innerHTML =
         rows.map(r => `
             <tr>
-                <td>${r.campaign_priority_rank}</td>
-                <td>${r.customer_record_id}</td>
-                <td>${percent(Number(r.churn_probability) * 100)}</td>
-                <td><span class="tag">${r.risk_level}</span></td>
-                <td>${r.campaign_tier}</td>
-                <td>${money(r.estimated_monthly_revenue_at_risk)}</td>
+                <td><span class="tag">${r.campaign_tier}</span></td>
+                <td>${number(r.customers)}</td>
+                <td>${money(r.estimated_exposure)}</td>
             </tr>
         `).join("");
 }
@@ -387,7 +381,7 @@ async function loadDashboard(dataset) {
     statusBox.textContent = "Loading dashboard data...";
 
     try {
-        const response = await fetch(`data/${dataset}.json`);
+        const response = await fetch(`public_data/${dataset}.json`);
 
         if (!response.ok) {
             throw new Error(`Could not load ${dataset}.json`);
@@ -402,7 +396,7 @@ async function loadDashboard(dataset) {
         renderRiskChart(data);
         renderTierChart(data);
         renderScenarioCharts(data);
-        renderCustomerTable(data);
+        renderTierTable(data);
 
         document.getElementById("dashboardNotes").textContent =
             `${data.notes.revenue} ${data.notes.simulation}`;

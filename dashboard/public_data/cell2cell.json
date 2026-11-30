@@ -1,0 +1,77 @@
+{
+  "dataset": "cell2cell",
+  "label": "Cell2Cell",
+  "kpis": {
+    "total_customers": 50891,
+    "actual_churned_customers": 14641,
+    "actual_churn_rate_percent": 28.77,
+    "average_churn_probability": 0.2671,
+    "estimated_monthly_revenue_at_risk": 766421.32,
+    "customers_requiring_attention": 44006,
+    "campaign_customers_selected": 1000,
+    "campaign_exposure_captured_percent": 10.03,
+    "records_requiring_review": 3
+  },
+  "risk_distribution": [
+    {
+      "risk_level": "Critical",
+      "customers": 95,
+      "estimated_exposure": 1495.7324401181936
+    },
+    {
+      "risk_level": "High",
+      "customers": 1302,
+      "estimated_exposure": 27682.8607780689
+    },
+    {
+      "risk_level": "Low",
+      "customers": 33219,
+      "estimated_exposure": 427738.1286000104
+    },
+    {
+      "risk_level": "Moderate",
+      "customers": 16275,
+      "estimated_exposure": 309504.5959389079
+    }
+  ],
+  "tier_distribution": [
+    {
+      "campaign_tier": "Priority 1",
+      "customers": 100,
+      "estimated_exposure": 15228.765769380627
+    },
+    {
+      "campaign_tier": "Priority 2",
+      "customers": 300,
+      "estimated_exposure": 25748.561643861533
+    },
+    {
+      "campaign_tier": "Priority 3",
+      "customers": 600,
+      "estimated_exposure": 35865.047971887136
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "Conservative",
+      "net_monthly_benefit": -2157.88,
+      "expected_retained_monthly_revenue": 3842.12
+    },
+    {
+      "scenario": "Base",
+      "net_monthly_benefit": 684.24,
+      "expected_retained_monthly_revenue": 7684.24
+    },
+    {
+      "scenario": "Optimistic",
+      "net_monthly_benefit": 3526.36,
+      "expected_retained_monthly_revenue": 11526.36
+    }
+  ],
+  "notes": {
+    "revenue": "Monetary values use the original dataset's currency units. No currency conversion is assumed.",
+    "simulation": "Campaign outcomes are hypothetical scenario estimates, not observed campaign results.",
+    "churn_rate": "Actual churn rate is calculated from the dataset target.",
+    "privacy": "This public dashboard contains aggregate statistics only. No customer IDs or individual model scores are exported."
+  }
+}

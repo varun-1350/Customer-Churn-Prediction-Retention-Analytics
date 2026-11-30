@@ -8,7 +8,7 @@ import pandas as pd
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT_DIR = ROOT / "dashboard" / "data"
+OUTPUT_DIR = ROOT / "dashboard" / "public_data"
 
 DATASETS = {
     "ibm_telco": {
@@ -29,8 +29,17 @@ def read_json(path: Path) -> dict:
         return json.load(file)
 
 
+def records_without_private_fields(
+    frame: pd.DataFrame,
+    allowed_columns: list[str],
+) -> list[dict]:
+    """Export only explicitly approved aggregate fields."""
+    available = [col for col in allowed_columns if col in frame.columns]
+    return frame[available].to_dict("records")
+
+
 def process_dataset(dataset: str, config: dict) -> None:
-    print(f"\nPreparing dashboard data: {config['label']}")
+    print(f"\nPreparing public dashboard data: {config['label']}")
 
     stage6 = ROOT / "reports" / "stage6" / dataset
     stage7 = ROOT / "reports" / "stage7" / dataset
@@ -45,19 +54,12 @@ def process_dataset(dataset: str, config: dict) -> None:
         stage8 / "campaign_scenario_comparison.csv"
     )
 
-    retention_summary = read_json(
-        stage6 / "retention_summary.json"
-    )
-    campaign_summary = read_json(
-        stage7 / "campaign_summary.json"
-    )
+    retention_summary = read_json(stage6 / "retention_summary.json")
+    campaign_summary = read_json(stage7 / "campaign_summary.json")
 
     target = config["target"]
-
     if target not in cleaned.columns:
-        raise ValueError(
-            f"Target column '{target}' missing from cleaned dataset"
-        )
+        raise ValueError(f"Target column '{target}' missing")
 
     actual_churn = (
         cleaned[target]
@@ -67,13 +69,13 @@ def process_dataset(dataset: str, config: dict) -> None:
         .isin(["yes", "1", "true"])
     )
 
-    churn_count = int(actual_churn.sum())
     total_count = int(len(cleaned))
+    churn_count = int(actual_churn.sum())
 
     risk_distribution = (
         risk.groupby("risk_level")
         .agg(
-            customers=("customer_record_id", "count"),
+            customers=("risk_level", "size"),
             estimated_exposure=(
                 "estimated_monthly_revenue_at_risk", "sum"
             ),
@@ -84,7 +86,7 @@ def process_dataset(dataset: str, config: dict) -> None:
     tier_distribution = (
         campaign.groupby("campaign_tier")
         .agg(
-            customers=("customer_record_id", "count"),
+            customers=("campaign_tier", "size"),
             estimated_exposure=(
                 "estimated_monthly_revenue_at_risk", "sum"
             ),
@@ -92,25 +94,28 @@ def process_dataset(dataset: str, config: dict) -> None:
         .reset_index()
     )
 
-    campaign_columns = [
-        "campaign_priority_rank",
-        "customer_record_id",
-        "churn_probability",
-        "risk_level",
-        "campaign_tier",
-        "estimated_monthly_revenue_at_risk",
-    ]
-
-    campaign_columns = [
-        col for col in campaign_columns if col in campaign.columns
-    ]
-
-    campaign_table = (
-        campaign[campaign_columns]
-        .sort_values("campaign_priority_rank")
-        .head(100)
-        .copy()
+    # Explicit allowlists prevent customer-level columns from being exported.
+    risk_records = records_without_private_fields(
+        risk_distribution,
+        ["risk_level", "customers", "estimated_exposure"],
     )
+
+    tier_records = records_without_private_fields(
+        tier_distribution,
+        ["campaign_tier", "customers", "estimated_exposure"],
+    )
+
+    scenario_records = records_without_private_fields(
+        scenarios,
+        [
+            "scenario",
+            "net_monthly_benefit",
+            "expected_retained_monthly_revenue",
+        ],
+    )
+
+    if not scenario_records:
+        raise ValueError("No approved scenario fields found")
 
     payload = {
         "dataset": dataset,
@@ -122,8 +127,7 @@ def process_dataset(dataset: str, config: dict) -> None:
                 churn_count / total_count * 100, 2
             ) if total_count else 0,
             "average_churn_probability": round(
-                float(retention_summary["average_churn_probability"]),
-                4,
+                float(retention_summary["average_churn_probability"]), 4
             ),
             "estimated_monthly_revenue_at_risk": round(
                 float(
@@ -148,10 +152,9 @@ def process_dataset(dataset: str, config: dict) -> None:
                 campaign_summary["records_requiring_data_review"]
             ),
         },
-        "risk_distribution": risk_distribution.to_dict("records"),
-        "tier_distribution": tier_distribution.to_dict("records"),
-        "scenarios": scenarios.to_dict("records"),
-        "campaign_customers": campaign_table.to_dict("records"),
+        "risk_distribution": risk_records,
+        "tier_distribution": tier_records,
+        "scenarios": scenario_records,
         "notes": {
             "revenue": (
                 "Monetary values use the original dataset's currency "
@@ -164,18 +167,27 @@ def process_dataset(dataset: str, config: dict) -> None:
             "churn_rate": (
                 "Actual churn rate is calculated from the dataset target."
             ),
+            "privacy": (
+                "This public dashboard contains aggregate statistics only. "
+                "No customer IDs or individual model scores are exported."
+            ),
         },
     }
 
     output_path = OUTPUT_DIR / f"{dataset}.json"
-
     with open(output_path, "w", encoding="utf-8") as file:
         json.dump(payload, file, indent=2, allow_nan=False)
 
-    print(f"Customers: {total_count}")
-    print(f"Actual churn rate: {payload['kpis']['actual_churn_rate_percent']}%")
-    print(f"Campaign selected: {payload['kpis']['campaign_customers_selected']}")
-    print(f"Exported: {output_path}")
+    print(f"Customers analysed: {total_count}")
+    print(
+        "Actual churn rate: "
+        f"{payload['kpis']['actual_churn_rate_percent']}%"
+    )
+    print(
+        "Campaign customers selected: "
+        f"{payload['kpis']['campaign_customers_selected']}"
+    )
+    print(f"Public export created: {output_path}")
 
 
 def main() -> None:
