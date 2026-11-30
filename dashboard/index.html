@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChurnIQ | Customer Retention Intelligence</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<style>
+:root {
+    --bg: #0b1120;
+    --panel: #151f32;
+    --panel2: #1b2940;
+    --text: #edf2fa;
+    --muted: #9aabc2;
+    --accent: #62a5ff;
+    --border: #293952;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, Segoe UI, Arial, sans-serif;
+}
+
+header {
+    padding: 25px 5%;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.brand {
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.brand span { color: var(--accent); }
+
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+main {
+    max-width: 1450px;
+    margin: auto;
+    padding: 28px 5%;
+}
+
+.section-heading {
+    font-size: 18px;
+    margin: 25px 0 15px;
+}
+
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.card, .chart-card, .table-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.card { padding: 19px; }
+
+.card-label {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.card-value {
+    font-size: 25px;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+}
+
+.card-note {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+.charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.chart-card { padding: 14px; min-width: 0; }
+
+.chart-title {
+    padding: 5px 10px;
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.chart {
+    width: 100%;
+    height: 330px;
+}
+
+.table-card {
+    overflow-x: auto;
+    padding: 16px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 750px;
+    font-size: 13px;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+tr:hover { background: var(--panel2); }
+
+.tag {
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: #263d5c;
+    font-size: 11px;
+}
+
+.notice {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 20px;
+}
+
+#status {
+    color: var(--muted);
+    padding: 30px 0;
+}
+
+@media (max-width: 900px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .charts { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    main { padding: 20px 4%; }
+    .card-value { font-size: 20px; }
+    .kpis { gap: 9px; }
+    .card { padding: 13px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <div class="brand">CHURN<span>IQ</span></div>
+        <div class="subtitle">Customer Churn Intelligence & Retention Analytics</div>
+    </div>
+
+    <select id="datasetSelector">
+        <option value="ibm_telco">IBM Telco Dataset</option>
+        <option value="cell2cell">Cell2Cell Dataset</option>
+    </select>
+</header>
+
+<main>
+    <div id="status">Loading dashboard data...</div>
+
+    <div id="dashboard" hidden>
+        <h2 class="section-heading" id="datasetTitle">
+            Customer Intelligence Overview
+        </h2>
+
+        <section class="kpis" id="kpiContainer"></section>
+
+        <h2 class="section-heading">Customer & Risk Analytics</h2>
+
+        <section class="charts">
+            <div class="chart-card">
+                <div class="chart-title">Customer Risk Distribution</div>
+                <div id="riskChart" class="chart"></div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">Campaign Priority Distribution</div>
+                <div id="tierChart" class="chart"></div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">Campaign Scenario: Net Monthly Benefit</div>
+                <div id="benefitChart" class="chart"></div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-title">Expected Retained Revenue by Scenario</div>
+                <div id="revenueChart" class="chart"></div>
+            </div>
+        </section>
+
+        <h2 class="section-heading">Top Campaign Customers</h2>
+
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Customer Record</th>
+                        <th>Churn Probability</th>
+                        <th>Risk Level</th>
+                        <th>Campaign Tier</th>
+                        <th>Estimated Monthly Exposure</th>
+                    </tr>
+                </thead>
+                <tbody id="customerTable"></tbody>
+            </table>
+        </div>
+
+        <p class="notice" id="dashboardNotes"></p>
+        <p class="notice">
+            ChurnIQ | Decision-support analytics. Model scores and campaign
+            simulations are estimates, not guarantees of customer behaviour
+            or financial outcomes.
+        </p>
+    </div>
+</main>
+
+<script>
+const selector = document.getElementById("datasetSelector");
+const statusBox = document.getElementById("status");
+const dashboard = document.getElementById("dashboard");
+
+const number = value =>
+    Number(value || 0).toLocaleString("en-US", {
+        maximumFractionDigits: 2
+    });
+
+const percent = value => `${number(value)}%`;
+
+const money = value => number(value);
+
+const plotLayout = {
+    paper_bgcolor: "transparent",
+    plot_bgcolor: "transparent",
+    font: { color: "#edf2fa" },
+    margin: { t: 25, r: 20, b: 55, l: 55 },
+    xaxis: { gridcolor: "#293952" },
+    yaxis: { gridcolor: "#293952" },
+    legend: { orientation: "h", y: -0.2 },
+    autosize: true
+};
+
+const config = {
+    responsive: true,
+    displaylogo: false
+};
+
+function renderKPIs(data) {
+    const k = data.kpis;
+
+    const cards = [
+        ["Total Customers", number(k.total_customers), "Records in dataset"],
+        ["Actual Churn Rate", percent(k.actual_churn_rate_percent), "Observed target labels"],
+        ["Average Churn Probability", percent(k.average_churn_probability * 100), "Average model score"],
+        ["Estimated Monthly Exposure", money(k.estimated_monthly_revenue_at_risk), "Dataset currency units"],
+        ["Customers Requiring Attention", number(k.customers_requiring_attention), "Stage 6 risk threshold"],
+        ["Campaign Selected", number(k.campaign_customers_selected), "Stage 7 contact capacity"],
+        ["Exposure Captured", percent(k.campaign_exposure_captured_percent), "Share of eligible exposure"],
+        ["Records for Review", number(k.records_requiring_review), "Data quality review"]
+    ];
+
+    document.getElementById("kpiContainer").innerHTML =
+        cards.map(([label, value, note]) => `
+            <div class="card">
+                <div class="card-label">${label}</div>
+                <div class="card-value">${value}</div>
+                <div class="card-note">${note}</div>
+            </div>
+        `).join("");
+}
+
+function renderRiskChart(data) {
+    const rows = data.risk_distribution;
+
+    Plotly.react("riskChart", [{
+        type: "bar",
+        x: rows.map(r => r.risk_level),
+        y: rows.map(r => r.customers),
+        text: rows.map(r => number(r.customers)),
+        textposition: "auto"
+    }], {
+        ...plotLayout,
+        yaxis: { ...plotLayout.yaxis, title: "Customers" }
+    }, config);
+}
+
+function renderTierChart(data) {
+    const rows = data.tier_distribution;
+
+    Plotly.react("tierChart", [{
+        type: "pie",
+        labels: rows.map(r => r.campaign_tier),
+        values: rows.map(r => r.customers),
+        hole: 0.55,
+        textinfo: "label+percent"
+    }], {
+        ...plotLayout,
+        showlegend: true
+    }, config);
+}
+
+function renderScenarioCharts(data) {
+    const rows = data.scenarios;
+
+    Plotly.react("benefitChart", [{
+        type: "bar",
+        x: rows.map(r => r.scenario),
+        y: rows.map(r => r.net_monthly_benefit),
+        text: rows.map(r => number(r.net_monthly_benefit)),
+        textposition: "auto"
+    }], {
+        ...plotLayout,
+        yaxis: { ...plotLayout.yaxis, title: "Net monthly benefit" }
+    }, config);
+
+    Plotly.react("revenueChart", [{
+        type: "bar",
+        x: rows.map(r => r.scenario),
+        y: rows.map(r => r.expected_retained_monthly_revenue),
+        text: rows.map(r => number(r.expected_retained_monthly_revenue)),
+        textposition: "auto"
+    }], {
+        ...plotLayout,
+        yaxis: { ...plotLayout.yaxis, title: "Expected retained revenue" }
+    }, config);
+}
+
+function renderCustomerTable(data) {
+    const rows = data.campaign_customers;
+
+    document.getElementById("customerTable").innerHTML =
+        rows.map(r => `
+            <tr>
+                <td>${r.campaign_priority_rank}</td>
+                <td>${r.customer_record_id}</td>
+                <td>${percent(Number(r.churn_probability) * 100)}</td>
+                <td><span class="tag">${r.risk_level}</span></td>
+                <td>${r.campaign_tier}</td>
+                <td>${money(r.estimated_monthly_revenue_at_risk)}</td>
+            </tr>
+        `).join("");
+}
+
+async function loadDashboard(dataset) {
+    statusBox.hidden = false;
+    dashboard.hidden = true;
+    statusBox.textContent = "Loading dashboard data...";
+
+    try {
+        const response = await fetch(`data/${dataset}.json`);
+
+        if (!response.ok) {
+            throw new Error(`Could not load ${dataset}.json`);
+        }
+
+        const data = await response.json();
+
+        document.getElementById("datasetTitle").textContent =
+            `${data.label} — Customer Intelligence Overview`;
+
+        renderKPIs(data);
+        renderRiskChart(data);
+        renderTierChart(data);
+        renderScenarioCharts(data);
+        renderCustomerTable(data);
+
+        document.getElementById("dashboardNotes").textContent =
+            `${data.notes.revenue} ${data.notes.simulation}`;
+
+        statusBox.hidden = true;
+        dashboard.hidden = false;
+
+    } catch (error) {
+        statusBox.textContent =
+            `${error.message}. Run the dashboard using a local web server.`;
+    }
+}
+
+selector.addEventListener("change", event => {
+    loadDashboard(event.target.value);
+});
+
+loadDashboard(selector.value);
+</script>
+
+</body>
+</html>
